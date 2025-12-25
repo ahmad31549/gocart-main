@@ -1,0 +1,411 @@
+// MongoDB Schema Example
+// Yeh file dikhati hai ke aapko schema.prisma mein kya changes karne hain
+
+generator client {
+    provider        = "prisma-client-js"
+    previewFeatures = ["driverAdapters"]
+}
+
+// CHANGE 1: Provider MySQL se MongoDB mein change karein
+datasource db {
+    provider = "mongodb"  // "mysql" se change karein
+    url      = env("DATABASE_URL")
+}
+
+// CHANGE 2: Har model ki ID field ko update karein
+// MongoDB mein @db.ObjectId use karna important hai
+
+model User {
+    id        String    @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE: @db.ObjectId add karein
+    name      String
+    email     String    @unique
+    password  String
+    image     String
+    cart      Json      @default("{}")
+    isBlocked Boolean   @default(false)
+    createdAt DateTime? @default(now())
+    updatedAt DateTime? @updatedAt
+
+    // Relations
+    ratings     Rating[]
+    Address     Address[]
+    store       Store?
+    buyerOrders Order[]   @relation("BuyerRelation")
+}
+
+model Product {
+    id              String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE: @db.ObjectId add karein
+    name            String
+    description     String
+    mrp             Float
+    price           Float
+    images          Json   @default("[]")
+    video           String?
+    categoryId      String @db.ObjectId  // CHANGE: Foreign keys ko bhi @db.ObjectId karein
+    subcategoryId  String? @db.ObjectId
+    inStock         Boolean  @default(true)
+    stockQuantity   Int      @default(0)
+    lowStockThreshold Int   @default(10)
+    storeId         String @db.ObjectId  // CHANGE: Foreign keys ko bhi @db.ObjectId karein
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+
+    // Relations
+    store          Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+    category       Category       @relation(fields: [categoryId], references: [id])
+    subcategory    Subcategory?   @relation(fields: [subcategoryId], references: [id])
+    orderItems     OrderItem[]
+    rating         Rating[]
+    variants       ProductVariant[]
+}
+
+enum OrderStatus {
+    ORDER_PLACED
+    PROCESSING
+    SHIPPED
+    DELIVERED
+    CANCELED
+    REFUNDED
+}
+
+enum PaymentMethod {
+    COD
+    STRIPE
+}
+
+model Order {
+    id            String        @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    total         Float
+    status        OrderStatus   @default(ORDER_PLACED)
+    userId        String @db.ObjectId  // CHANGE
+    storeId       String @db.ObjectId  // CHANGE
+    addressId     String @db.ObjectId  // CHANGE
+    isPaid        Boolean       @default(false)
+    paymentMethod PaymentMethod
+    createdAt     DateTime      @default(now())
+    updatedAt     DateTime      @updatedAt
+    isCouponUsed  Boolean       @default(false)
+    coupon        Json          @default("{}")
+    shippingCost  Float         @default(0)
+    orderItems    OrderItem[]
+
+    // Relations
+    user    User    @relation("BuyerRelation", fields: [userId], references: [id])
+    store   Store   @relation(fields: [storeId], references: [id])
+    address Address @relation(fields: [addressId], references: [id])
+    refund  Refund?
+}
+
+model OrderItem {
+    orderId   String @db.ObjectId  // CHANGE
+    productId String @db.ObjectId  // CHANGE
+    quantity  Int
+    price     Float
+
+    // Relations
+    order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@id([orderId, productId])
+}
+
+model Rating {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    rating    Int
+    review    String
+    userId    String @db.ObjectId  // CHANGE
+    productId String @db.ObjectId  // CHANGE
+    orderId   String @db.ObjectId  // CHANGE
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, productId, orderId])
+}
+
+model Address {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    userId    String @db.ObjectId  // CHANGE
+    name      String
+    email     String
+    street    String
+    city      String
+    state     String
+    zip       String
+    country   String
+    phone     String
+    createdAt DateTime @default(now())
+
+    // Relations
+    Order Order[]
+    user  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Coupon {
+    code         String   @id  // MongoDB mein String ID bhi chalega
+    description  String
+    discount     Float
+    discountType String   @default("percentage")
+    forNewUser   Boolean
+    forMember    Boolean  @default(false)
+    isPublic     Boolean
+    expiresAt    DateTime
+    createdAt    DateTime @default(now())
+}
+
+model Store {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    userId      String   @unique @db.ObjectId  // CHANGE
+    name        String
+    description String
+    username    String   @unique
+    address     String
+    status      String   @default("pending")
+    isActive    Boolean  @default(false)
+    logo        String
+    email       String
+    contact     String
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    Product Product[]
+    Order   Order[]
+    user    User      @relation(fields: [userId], references: [id])
+}
+
+model Admin {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    email     String   @unique
+    password  String
+    name      String
+    role      String   @default("admin")
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    activities AdminActivity[]
+}
+
+model AdminActivity {
+    id         String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    adminId    String @db.ObjectId  // CHANGE
+    adminName  String
+    adminEmail String
+    adminRole  String
+    action     String
+    targetType String?
+    targetId   String?
+    details    Json?
+    createdAt  DateTime @default(now())
+
+    admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+    @@index([adminId])
+    @@index([createdAt])
+}
+
+model Category {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    name        String   @unique
+    description String?
+    image       String?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    // Relations
+    products    Product[]
+    subcategories Subcategory[]
+}
+
+model Subcategory {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    name        String
+    categoryId  String @db.ObjectId  // CHANGE
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    // Relations
+    category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+    products    Product[]
+
+    @@unique([name, categoryId])
+}
+
+model ProductVariant {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    productId String @db.ObjectId  // CHANGE
+    name      String
+    value     String
+    price     Float?
+    stock     Int      @default(0)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ShippingZone {
+    id        String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    name      String
+    countries Json   @default("[]")
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    rates     ShippingRate[]
+}
+
+model ShippingRate {
+    id             String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    zoneId         String @db.ObjectId  // CHANGE
+    name           String
+    minOrderValue  Float?
+    maxOrderValue  Float?
+    rate           Float
+    estimatedDays  Int
+    isActive       Boolean  @default(true)
+    createdAt      DateTime @default(now())
+    updatedAt      DateTime @updatedAt
+
+    // Relations
+    zone           ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+}
+
+model PaymentSettings {
+    id                String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    stripePublishableKey String?
+    stripeSecretKey   String?
+    codEnabled         Boolean  @default(true)
+    stripeEnabled      Boolean  @default(false)
+    createdAt          DateTime @default(now())
+    updatedAt          DateTime @updatedAt
+
+    @@unique([id])
+}
+
+model WebsiteSettings {
+    id               String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    siteTitlePart1   String   @default("ROYAL&LUXURY")
+    siteTitlePart2   String   @default("DECORE")
+    siteTitleColor1  String   @default("#1e293b")
+    siteTitleColor2  String   @default("#dc2626")
+    siteLogo         String?
+    siteFavicon      String?
+    metaTitle        String?
+    metaDescription  String?
+    createdAt        DateTime @default(now())
+    updatedAt        DateTime @updatedAt
+
+    @@unique([id])
+}
+
+model Banner {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    location    String   @unique
+    title       String?
+    subtitle    String?
+    description String?
+    price       String?
+    buttonText  String?
+    buttonLink  String?
+    image       String
+    bgColor     String?
+    textColor   String?
+    isActive    Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
+model Refund {
+    id          String   @id @default(auto()) @map("_id") @db.ObjectId  // CHANGE
+    orderId     String   @unique @db.ObjectId  // CHANGE
+    amount      Float
+    reason      String
+    status      String   @default("pending")
+    processedAt DateTime?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    order       Order    @relation(fields: [orderId], references: [id])
+}
+
+model Footer {
+    id              String   @id @default("default")
+    description     String   @db.Text
+    
+    // Social Links
+    socialFacebook  String?
+    socialInstagram String?
+    socialTwitter   String?
+    socialLinkedin  String?
+    
+    // Column 1 (Products)
+    col1Title       String   @default("PRODUCTS")
+    col1Links       Json     @default("[]")
+
+    // Column 2 (Company)
+    col2Title       String   @default("WEBSITE?")
+    col2Links       Json     @default("[]")
+
+    // Contact Info (Column 3)
+    col3Title       String   @default("CONTACT")
+    contactPhone    String?
+    contactEmail    String?
+    contactAddress  String?
+    
+    copyright       String   @default("Copyright 2025 © ROYAL&LUXURY DECORE All Right Reserved.")
+    
+    updatedAt       DateTime @updatedAt
+}
+
+model AnnouncementBar {
+    id          String   @id @default("default")
+    message     String
+    buttonText  String?
+    buttonLink  String?
+    bgColor     String   @default("#a855f7")
+    textColor   String   @default("#ffffff")
+    isVisible   Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
+model About {
+    id              String   @id @default("default")
+    heroTitle       String   @db.Text
+    heroSubtitle    String   @db.Text
+    missionTitle    String?
+    missionContent  String   @db.Text
+    missionQuote    String   @db.Text
+    values          Json     @default("[]")
+    whyChooseUs     Json     @default("[]")
+    location        String?
+    businessHours   String?
+    mapEmbedUrl     String?
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+}
+
+model Contact {
+    id              String   @id @default("default")
+    heroTitle       String   @db.Text
+    heroSubtitle    String   @db.Text
+    address         String?
+    phone           String?
+    email           String?
+    businessHours   String?
+    mapEmbedUrl     String?
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+}
+
+
+
+
+
+

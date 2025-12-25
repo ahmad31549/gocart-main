@@ -1,0 +1,48 @@
+{
+  "name": "royal-luxury-decore",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "server": "node server.js",
+    "lint": "next lint",
+    "seed:admin": "node scripts/seed-admin.js",
+    "admin:details": "node scripts/admin-details.js",
+    "admin:reveal": "node scripts/reveal-admin.js",
+    "admin:login": "node scripts/admin-login-info.js",
+    "optimize:db": "node scripts/optimize-database.js",
+    "quick-start": "powershell -ExecutionPolicy Bypass -File scripts/quick-start.ps1",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:push": "prisma db push",
+    "db:studio": "prisma studio",
+    "production:build": "NODE_ENV=production next build",
+    "production:start": "NODE_ENV=production next start",
+    "prepare": "husky"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@reduxjs/toolkit": "^2.8.2",
+    "bcryptjs": "^2.4.3",
+    "critters": "^0.0.23",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.3",
+    "html2pdf.js": "^0.12.1",
+    "jose": "^6.1.3",
+    "lucide-react": "^0.525.0",
+    "next": "15.3.5",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hot-toast": "^2.5.2",
+    "react-redux": "^9.2.0",
+    "react-to-print": "^3.2.0",
+    "recharts": "^3.1.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "prisma": "^5.22.0",
+    "tailwindcss": "^4"
+  }
+}

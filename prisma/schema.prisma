@@ -1,0 +1,395 @@
+generator client {
+    provider        = "prisma-client-js"
+    previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+    provider  = "mysql"
+    url       = env("DATABASE_URL")
+}
+
+// Required for creating a User: id, name, email, image, cart (optional JSON string)
+model User {
+    id        String    @id
+    name      String
+    email     String    @unique
+    password  String
+    image     String
+    cart      Json      @default("{}")
+    isBlocked Boolean   @default(false)
+    createdAt DateTime? @default(now())
+    updatedAt DateTime? @updatedAt
+
+    // Relations
+    ratings     Rating[]
+    Address     Address[]
+    buyerOrders Order[]   @relation("BuyerRelation")
+}
+
+// Required for creating a Product: name, description, mrp, price, images, category, storeId
+model Product {
+    id              String   @id @default(cuid())
+    name            String
+    description     String   @db.Text
+    mrp             Float
+    price           Float
+    images          Json   @default("[]")
+    video           String?
+    categoryId      String
+    subcategoryId  String?
+    inStock         Boolean  @default(true)
+    stockQuantity   Int      @default(0)
+    lowStockThreshold Int   @default(10)
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+
+    // Relations
+    category       Category       @relation(fields: [categoryId], references: [id])
+    subcategory    Subcategory?   @relation(fields: [subcategoryId], references: [id])
+    orderItems     OrderItem[]
+    rating         Rating[]
+    variants       ProductVariant[]
+}
+
+enum OrderStatus {
+    ORDER_PLACED
+    PROCESSING
+    SHIPPED
+    DELIVERED
+    CANCELED
+    REFUNDED
+}
+
+enum PaymentMethod {
+    COD
+    STRIPE
+}
+
+// Required for creating an Order: total, userId, storeId, addressId, isPaid, paymentMethod, isCouponUsed, coupon (JSON), orderItems (nested)
+model Order {
+    id            String        @id @default(cuid())
+    total         Float
+    status        OrderStatus   @default(ORDER_PLACED)
+    userId        String
+    addressId     String
+    isPaid        Boolean       @default(false)
+    paymentMethod PaymentMethod
+    createdAt     DateTime      @default(now())
+    updatedAt     DateTime      @updatedAt
+    isCouponUsed  Boolean       @default(false)
+    coupon        Json          @default("{}")
+    shippingCost  Float         @default(0)
+    orderItems    OrderItem[]
+
+    // Relations
+    user    User    @relation("BuyerRelation", fields: [userId], references: [id])
+    address Address @relation(fields: [addressId], references: [id])
+    refund  Refund?
+}
+
+// Required for creating an OrderItem: orderId, productId, quantity, price
+model OrderItem {
+    orderId   String
+    productId String
+    quantity  Int
+    price     Float
+
+    // Relations
+    order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@id([orderId, productId])
+}
+
+// Required for creating a Rating: rating, review, userId, productId
+model Rating {
+    id        String   @id @default(cuid())
+    rating    Int
+    review    String
+    userId    String
+    productId String
+    orderId   String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+    product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, productId, orderId])
+}
+
+// Required for creating an Address: userId, name, email, street, city, state, zip, country, phone
+model Address {
+    id        String   @id @default(cuid())
+    userId    String
+    name      String
+    email     String
+    street    String
+    city      String
+    state     String
+    zip       String
+    country   String
+    phone     String
+    createdAt DateTime @default(now())
+
+    // Relations
+    Order Order[]
+    user  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Required for creating a Coupon: code, description, discount, forNewUser, isPublic, expiresAt
+model Coupon {
+    code         String   @id
+    description  String
+    discount     Float
+    discountType String   @default("percentage") // percentage or fixed
+    forNewUser   Boolean
+    forMember    Boolean  @default(false)
+    isPublic     Boolean
+    expiresAt    DateTime
+    createdAt    DateTime @default(now())
+}
+
+
+// Admin model for authentication and role management
+model Admin {
+    id        String   @id @default(cuid())
+    email     String   @unique
+    password  String
+    name      String
+    role      String   @default("admin") // admin, super_admin
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    activities AdminActivity[]
+}
+
+model AdminActivity {
+    id         String   @id @default(cuid())
+    adminId    String
+    adminName  String
+    adminEmail String
+    adminRole  String
+    action     String
+    targetType String?
+    targetId   String?
+    details    Json?
+    createdAt  DateTime @default(now())
+
+    admin Admin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+    @@index([adminId])
+    @@index([createdAt])
+}
+
+// Category model
+model Category {
+    id          String   @id @default(cuid())
+    name        String   @unique
+    description String?
+    image       String?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    // Relations
+    products    Product[]
+    subcategories Subcategory[]
+}
+
+// Subcategory model
+model Subcategory {
+    id          String   @id @default(cuid())
+    name        String
+    categoryId  String
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    // Relations
+    category    Category  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+    products    Product[]
+
+    @@unique([name, categoryId])
+}
+
+// Product Variant model (size, color, etc.)
+model ProductVariant {
+    id        String   @id @default(cuid())
+    productId String
+    name      String   // e.g., "Size", "Color"
+    value     String   // e.g., "Large", "Red"
+    price     Float?   // Optional price adjustment
+    stock     Int      @default(0)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+// Shipping Zone model
+model ShippingZone {
+    id        String   @id @default(cuid())
+    name      String
+    countries Json   @default("[]") // Array of country codes stored as JSON
+    isActive  Boolean  @default(true)
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    // Relations
+    rates     ShippingRate[]
+}
+
+// Shipping Rate model
+model ShippingRate {
+    id             String   @id @default(cuid())
+    zoneId         String
+    name           String
+    minOrderValue  Float?   // Minimum order value for this rate
+    maxOrderValue  Float?   // Maximum order value for this rate
+    rate           Float    // Shipping cost
+    estimatedDays  Int      // Estimated delivery days
+    isActive       Boolean  @default(true)
+    createdAt      DateTime @default(now())
+    updatedAt      DateTime @updatedAt
+
+    // Relations
+    zone           ShippingZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+}
+
+// Payment Settings model
+model PaymentSettings {
+    id                String   @id @default(cuid())
+    stripePublishableKey String?
+    stripeSecretKey   String?
+    codEnabled         Boolean  @default(true)
+    stripeEnabled      Boolean  @default(false)
+    createdAt          DateTime @default(now())
+    updatedAt          DateTime @updatedAt
+
+    @@unique([id])
+}
+
+// Website Settings model
+model WebsiteSettings {
+    id               String   @id @default(cuid())
+    siteTitlePart1   String   @default("ROYAL&LUXURY")
+    siteTitlePart2   String   @default("DECORE")
+    siteTitleColor1  String   @default("#1e293b")
+    siteTitleColor2  String   @default("#dc2626")
+    siteLogo         String?
+    siteFavicon      String?
+    metaTitle        String?
+    metaDescription  String?
+    createdAt        DateTime @default(now())
+    updatedAt        DateTime @updatedAt
+
+    @@unique([id])
+}
+
+// Banner model for homepage hero section
+model Banner {
+    id          String   @id @default(cuid())
+    location    String   @unique // main, side-top, side-bottom
+    title       String?
+    subtitle    String?
+    description String?
+    price       String?
+    buttonText  String?
+    buttonLink  String?
+    image       String
+    bgColor     String?
+    textColor   String?
+    isActive    Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
+// Refund model
+model Refund {
+    id          String   @id @default(cuid())
+    orderId     String   @unique
+    amount      Float
+    reason      String
+    status      String   @default("pending") // pending, processed, rejected
+    processedAt DateTime?
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    order       Order    @relation(fields: [orderId], references: [id])
+}
+
+// Footer settings model
+model Footer {
+    id              String   @id @default("default")
+    description     String   @db.Text
+    
+    // Social Links
+    socialFacebook  String?
+    socialInstagram String?
+    socialTwitter   String?
+    socialLinkedin  String?
+    
+    // Column 1 (Products)
+    col1Title       String   @default("PRODUCTS")
+    col1Links       Json     @default("[]") // [{text, path}]
+
+    // Column 2 (Company)
+    col2Title       String   @default("WEBSITE?")
+    col2Links       Json     @default("[]") // [{text, path}]
+
+    // Contact Info (Column 3)
+    col3Title       String   @default("CONTACT")
+    contactPhone    String?
+    contactEmail    String?
+    contactAddress  String?
+    
+    copyright       String   @default("Copyright 2025 © ROYAL&LUXURY DECORE All Right Reserved.")
+    
+    updatedAt       DateTime @updatedAt
+}
+
+// Announcement Bar model
+model AnnouncementBar {
+    id          String   @id @default("default")
+    message     String
+    buttonText  String?
+    buttonLink  String?
+    bgColor     String   @default("#a855f7") // Purple default
+    textColor   String   @default("#ffffff")
+    isVisible   Boolean  @default(true)
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
+// About Page model
+model About {
+    id              String   @id @default("default")
+    heroTitle       String   @db.Text
+    heroSubtitle    String   @db.Text
+    missionTitle    String?
+    missionContent  String   @db.Text
+    missionQuote    String   @db.Text
+    values          Json     @default("[]") // [{title, description, icon}]
+    whyChooseUs     Json     @default("[]") // [{title, description}]
+    location        String?
+    businessHours   String?
+    mapEmbedUrl     String?
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+}
+
+// Contact Page model
+model Contact {
+    id              String   @id @default("default")
+    heroTitle       String   @db.Text
+    heroSubtitle    String   @db.Text
+    address         String?
+    phone           String?
+    email           String?
+    businessHours   String?
+    mapEmbedUrl     String?
+    createdAt       DateTime @default(now())
+    updatedAt       DateTime @updatedAt
+}
