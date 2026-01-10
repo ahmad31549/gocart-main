@@ -12,7 +12,7 @@ import Image from "next/image";
 import toast from "react-hot-toast";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 
-const Navbar = () => {
+const Navbar = ({ initialSettings }) => {
     const router = useRouter();
     const [user, setUser] = useState(null);
     const [authChecked, setAuthChecked] = useState(false);
@@ -107,7 +107,7 @@ const Navbar = () => {
         };
     }, []);
 
-    const { settings: siteSettings } = useSiteSettings();
+    const { settings: siteSettings } = useSiteSettings(initialSettings);
 
 
     /* ---------- HANDLERS ---------- */
@@ -266,7 +266,7 @@ const Navbar = () => {
                                             <div className="px-2 pt-4 pb-2">
                                                 <button 
                                                     onClick={() => {
-                                                        router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
+                                                        router.push('/shop');
                                                         setShowSearchDropdown(false);
                                                     }}
                                                     className="w-full p-4 text-xs font-bold text-white bg-slate-900 hover:bg-black rounded-2xl flex items-center justify-center gap-3 transition-all shadow-xl shadow-slate-200 uppercase tracking-wide"
@@ -476,7 +476,7 @@ const Navbar = () => {
                             ))}
                             <button 
                                 onClick={() => {
-                                    router.push(`/shop?search=${encodeURIComponent(searchQuery)}`);
+                                    router.push('/shop');
                                     setShowSearchDropdown(false);
                                 }}
                                 className="w-full p-3 text-sm font-bold text-white bg-slate-900 rounded-xl"

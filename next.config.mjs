@@ -1,7 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
     // Production mode optimizations
-    output: 'standalone', // Optimized for production deployment
+    // Removed standalone to support local uploads better in standard next start mode
     
     images: {
         remotePatterns: [
@@ -11,11 +11,8 @@ const nextConfig = {
             },
         ],
         // Optimize image loading
-        formats: ['image/webp'],
-        deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-        imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-        // Disable image optimization in development for faster builds
-        unoptimized: process.env.NODE_ENV === 'development',
+        // Disable image optimization to ensure local uploads work correctly
+        unoptimized: true, 
     },
     
     // Performance optimizations

@@ -3,9 +3,9 @@ import prisma from '@/lib/prisma'
 import { logAdminActivity } from '@/lib/adminActivityLogger'
 
 // Update category
-export async function PATCH(request, { params }) {
+export async function PATCH(request, context) {
     try {
-        const { id } = params
+        const { id } = await context.params
         const body = await request.json()
         const { name, description, image } = body
 
@@ -25,10 +25,7 @@ export async function PATCH(request, { params }) {
         if (name && name !== existingCategory.name) {
             const nameConflict = await prisma.category.findFirst({
                 where: {
-                    name: {
-                        equals: name,
-                        mode: 'insensitive'
-                    },
+                    name: name,
                     NOT: {
                         id: id
                     }
@@ -92,9 +89,9 @@ export async function PATCH(request, { params }) {
 }
 
 // Delete category
-export async function DELETE(request, { params }) {
+export async function DELETE(request, context) {
     try {
-        const { id } = params
+        const { id } = await context.params
 
         // Check if category exists
         const category = await prisma.category.findUnique({

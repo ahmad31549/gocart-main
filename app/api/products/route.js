@@ -1,10 +1,7 @@
 import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 
-// Cache products for 5 minutes
-let cachedProducts = null
-let cacheTime = 0
-const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
+export const dynamic = 'force-dynamic'
 
 // Public API to get all products (for shop page)
 export async function GET(request) {
@@ -13,15 +10,7 @@ export async function GET(request) {
         const category = searchParams.get('category')
         const search = searchParams.get('search')
 
-        // Use cache for requests without filters
-        const now = Date.now()
-        if (!category && !search && cachedProducts && (now - cacheTime) < CACHE_DURATION) {
-            return NextResponse.json({ products: cachedProducts }, { status: 200 })
-        }
-
-        const where = {
-            inStock: true
-        }
+        const where = {}
 
         if (category) {
             where.category = {
@@ -104,12 +93,6 @@ export async function GET(request) {
             }
         })
 
-        // Cache unfiltered results
-        if (!category && !search) {
-            cachedProducts = formattedProducts
-            cacheTime = now
-        }
-
         return NextResponse.json(
             { products: formattedProducts },
             { status: 200 }
@@ -118,7 +101,7 @@ export async function GET(request) {
         console.error('Fetch products error:', error)
         // Return cached data or empty array on error
         return NextResponse.json(
-            { products: cachedProducts || [] },
+            { products: [] },
             { status: 200 }
         )
     }

@@ -289,10 +289,20 @@ export default function Cart() {
     }
 
     const handleCompleteOrder = async (e) => {
-        e.preventDefault();
-        
+        if (!user) {
+            toast.error('Please login or create an account to place an order', {
+                icon: '🔒',
+                duration: 4000
+            });
+            router.push('/login?redirect=/cart');
+            return;
+        }
+
+        const nameRegex = /^[A-Za-z][A-Za-z\s]*$/;
+        const phoneRegex = /^[0-9+]{7,15}$/;
+
         if (!email) {
-            toast.error('Please enter your email or phone number');
+            toast.error('Please enter your email address');
             return;
         }
         
@@ -302,18 +312,33 @@ export default function Cart() {
         }
         
         if (!useSavedAddress) {
-            if (!firstName || !lastName) {
-                toast.error('Please enter your name');
+            if (!firstName.trim() || !lastName.trim()) {
+                toast.error('First and Last name are required');
+                return;
+            }
+
+            if (!nameRegex.test(firstName)) {
+                toast.error('First name must start with alphabets and contain only letters');
+                return;
+            }
+
+            if (!nameRegex.test(lastName)) {
+                toast.error('Last name must start with alphabets and contain only letters');
                 return;
             }
             
-            if (!address || !city) {
-                toast.error('Please enter your delivery address');
+            if (!address.trim() || !city.trim()) {
+                toast.error('Complete delivery address and city are required');
                 return;
             }
             
-            if (!phone) {
-                toast.error('Please enter your phone number');
+            if (!phone.trim()) {
+                toast.error('Phone number is required');
+                return;
+            }
+
+            if (!phoneRegex.test(phone.replace(/\s/g, ''))) {
+                toast.error('Please enter a valid phone number (numeric only)');
                 return;
             }
         }
@@ -479,22 +504,29 @@ export default function Cart() {
                                         <select
                                             value={country}
                                             onChange={(e) => setCountry(e.target.value)}
-                                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent bg-white"
+                                            className="w-full px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent bg-white shadow-sm"
                                         >
                                             <option value="Pakistan">Pakistan</option>
-                                            <option value="India">India</option>
-                                            <option value="United States">United States</option>
+                                            <option value="United Arab Emirates">United Arab Emirates</option>
+                                            <option value="Saudi Arabia">Saudi Arabia</option>
+                                            <option value="Qatar">Qatar</option>
+                                            <option value="Oman">Oman</option>
+                                            <option value="Kuwait">Kuwait</option>
                                             <option value="United Kingdom">United Kingdom</option>
+                                            <option value="United States">United States</option>
                                             <option value="Canada">Canada</option>
+                                            <option value="Australia">Australia</option>
+                                            <option value="Germany">Germany</option>
+                                            <option value="France">France</option>
                                         </select>
                                         
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                                             <input
                                                 type="text"
-                                                placeholder="First name (optional)"
+                                                placeholder="First name"
                                                 value={firstName}
                                                 onChange={(e) => setFirstName(e.target.value)}
-                                                className="px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent"
+                                                className="px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all"
                                             />
                                             <input
                                                 type="text"
@@ -609,9 +641,13 @@ export default function Cart() {
                         {/* Complete Order Button */}
                         <button
                             onClick={handleCompleteOrder}
-                            className="w-full bg-black text-white py-3 sm:py-4 rounded-md font-semibold hover:bg-slate-800 transition-colors text-sm sm:text-base"
+                            className={`w-full py-3 sm:py-4 rounded-md font-semibold transition-colors text-sm sm:text-base ${
+                                !user 
+                                ? 'bg-slate-200 text-slate-500 cursor-not-allowed' 
+                                : 'bg-black text-white hover:bg-slate-800'
+                            }`}
                         >
-                            Complete order
+                            {!user ? 'Login to Complete Order' : 'Complete order'}
                         </button>
                     </div>
 

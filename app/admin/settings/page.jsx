@@ -229,18 +229,21 @@ export default function AdminSettings() {
                             <label className="block text-sm font-medium mb-1">Site Logo</label>
                             <div className="flex items-center gap-4">
                                 {websiteSettings.siteLogo ? (
-                                    <div className="relative group">
-                                         <img src={websiteSettings.siteLogo} alt="Logo" className="w-20 h-20 object-contain border border-slate-200 rounded bg-slate-50" />
+                                    <div className="flex flex-col items-center gap-2">
+                                         <div className="relative">
+                                             <img src={websiteSettings.siteLogo} alt="Logo" className="w-24 h-24 object-contain border border-slate-200 rounded bg-slate-50 shadow-sm" />
+                                         </div>
                                          <button 
                                             type="button"
                                             onClick={() => setWebsiteSettings({...websiteSettings, siteLogo: ''})}
-                                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition"
+                                            className="text-xs text-red-600 hover:text-red-700 font-medium flex items-center gap-1 bg-red-50 px-2 py-1 rounded border border-red-100 transition"
                                          >
                                             <TrashIcon size={12} />
+                                            Remove Logo
                                          </button>
                                     </div>
                                 ) : (
-                                    <div className="w-20 h-20 border border-dashed border-slate-300 rounded flex items-center justify-center text-slate-400 bg-slate-50">
+                                    <div className="w-24 h-24 border border-dashed border-slate-300 rounded flex items-center justify-center text-slate-400 bg-slate-50">
                                         <ImageIcon size={24} />
                                     </div>
                                 )}

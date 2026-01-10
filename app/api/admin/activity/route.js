@@ -15,11 +15,11 @@ export async function GET(request) {
 
         if (search) {
             where.OR = [
-                { action: { contains: search, mode: 'insensitive' } },
-                { targetType: { contains: search, mode: 'insensitive' } },
-                { targetId: { contains: search, mode: 'insensitive' } },
-                { adminName: { contains: search, mode: 'insensitive' } },
-                { adminEmail: { contains: search, mode: 'insensitive' } }
+                { action: { contains: search } },
+                { targetType: { contains: search } },
+                { targetId: { contains: search } },
+                { adminName: { contains: search } },
+                { adminEmail: { contains: search } }
             ]
         }
 
@@ -32,7 +32,7 @@ export async function GET(request) {
         }
 
         if (actionQuery) {
-            where.action = { contains: actionQuery, mode: 'insensitive' }
+            where.action = { contains: actionQuery }
         }
 
         const skip = (page - 1) * pageSize

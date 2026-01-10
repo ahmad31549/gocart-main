@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server'
 import prisma from '@/lib/prisma'
 import { logAdminActivity } from '@/lib/adminActivityLogger'
 
-export async function PUT(request, { params }) {
+export async function PUT(request, context) {
     try {
-        const { orderId } = params
+        const { orderId } = await context.params
         const body = await request.json()
         const { status } = body
 
@@ -32,9 +32,9 @@ export async function PUT(request, { params }) {
     }
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, context) {
     try {
-        const { orderId } = params
+        const { orderId } = await context.params
         
         const existingOrder = await prisma.order.findUnique({
             where: { id: orderId },

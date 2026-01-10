@@ -23,31 +23,20 @@ const StyledInput = (props) => (
 )
 
 const defaultFooter = {
-    description: 'Discover curated luxury decor, statement furniture, and artisan finishes crafted for ROYAL&LUXURY DECORE homes.',
-    socialFacebook: 'https://www.facebook.com/royal-luxury-decore',
-    socialInstagram: 'https://www.instagram.com/royal.luxury.decore',
-    socialTwitter: 'https://twitter.com/royal_lux_decore',
-    socialLinkedin: 'https://www.linkedin.com/company/royal-luxury-decore',
+    description: '',
+    socialFacebook: '',
+    socialInstagram: '',
+    socialTwitter: '',
+    socialLinkedin: '',
     col1Title: 'COLLECTIONS',
-    col1Links: [
-        { text: 'Grand Living', path: '/' },
-        { text: 'Signature Lighting', path: '/' },
-        { text: 'Bespoke Furniture', path: '/' },
-        { text: 'Textiles & Drapes', path: '/' }
-    ],
-    col2Title: 'ROYAL&LUXURY',
-    col2Links: [
-        { text: 'About the House', path: '/about' },
-        { text: 'Contact Concierge', path: '/contact' },
-        { text: 'Privacy & Policy', path: '/' },
-        { text: 'Become Plus Member', path: '/pricing' },
-        { text: 'Create Your Store', path: '/create-store' }
-    ],
-    col3Title: 'AT YOUR SERVICE',
-    contactPhone: '+92 333 0542007',
-    contactEmail: 'royalluxurydecor25@gmail.com',
-    contactAddress: 'MOI Mall, F-11 Markaz, 1st Floor, Islamabad',
-    copyright: 'Copyright 2025 © ROYAL&LUXURY DECORE. All Rights Reserved.'
+    col1Links: [],
+    col2Title: 'WEBSITE',
+    col2Links: [],
+    col3Title: 'CONTACT',
+    contactPhone: '',
+    contactEmail: '',
+    contactAddress: '',
+    copyright: ''
 }
 
 const normalizeFooter = (data) => ({
@@ -61,6 +50,7 @@ export default function AdminFooter() {
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [footer, setFooter] = useState(defaultFooter)
+
 
     const fetchFooter = async () => {
         try {

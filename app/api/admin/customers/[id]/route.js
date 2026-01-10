@@ -3,9 +3,9 @@ import prisma from '@/lib/prisma'
 import { logAdminActivity } from '@/lib/adminActivityLogger'
 
 // Block/Unblock customer
-export async function PATCH(request, { params }) {
+export async function PATCH(request, context) {
     try {
-        const { id } = params
+        const { id } = await context.params
         const { isBlocked } = await request.json()
 
         const customer = await prisma.user.update({
@@ -45,9 +45,9 @@ export async function PATCH(request, { params }) {
 }
 
 // Get customer details with orders
-export async function GET(request, { params }) {
+export async function GET(request, context) {
     try {
-        const { id } = params
+        const { id } = await context.params
 
         const customer = await prisma.user.findUnique({
             where: { id },

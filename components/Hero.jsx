@@ -6,10 +6,10 @@ import React, { useEffect, useState } from 'react'
 import CategoriesMarquee from './CategoriesMarquee'
 import Link from 'next/link'
 
-const Hero = () => {
+const Hero = ({ initialBanners }) => {
 
     const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || 'PKR '
-    const [banners, setBanners] = useState({
+    const [banners, setBanners] = useState(initialBanners || {
         'main': null,
         'side-top': null,
         'side-bottom': null
@@ -18,7 +18,7 @@ const Hero = () => {
     useEffect(() => {
         const fetchBanners = async () => {
             try {
-                const response = await fetch('/api/banners')
+                const response = await fetch(`/api/banners?t=${Date.now()}`, { cache: 'no-store' })
                 const data = await response.json()
                 if (data.banners) {
                     const bannerMap = {}
@@ -109,9 +109,10 @@ const Hero = () => {
                         )}
                     </div>
                     {/* Image Handling */}
-                    {getImageSrc(mainBanner.image) && (
+                            {getImageSrc(mainBanner.image) && (
                         <div className="absolute bottom-0 right-0 h-full w-full max-w-[50%] md:max-w-[45%] pointer-events-none">
                             <Image 
+                                priority
                                 className='object-contain object-bottom h-full w-full' 
                                 src={getImageSrc(mainBanner.image)} 
                                 alt={mainBanner.title || 'Banner'} 
@@ -145,6 +146,7 @@ const Hero = () => {
                             {getImageSrc(sideTop.image) && (
                                 <div className="w-35 h-35 relative">
                                     <Image 
+                                        priority
                                         className='object-contain' 
                                         src={getImageSrc(sideTop.image)} 
                                         alt="" 
@@ -177,6 +179,7 @@ const Hero = () => {
                             {getImageSrc(sideBottom.image) && (
                                 <div className="w-35 h-35 relative">
                                     <Image 
+                                        priority
                                         className='object-contain' 
                                         src={getImageSrc(sideBottom.image)} 
                                         alt="" 

@@ -37,8 +37,8 @@ function ShopContent() {
             setLoading(true)
             try {
                 const [catRes, prodRes] = await Promise.all([
-                    fetch('/api/categories'),
-                    fetch('/api/products')
+                    fetch('/api/categories', { cache: 'no-store' }),
+                    fetch('/api/products', { cache: 'no-store' })
                 ])
                 
                 const catData = await catRes.json()

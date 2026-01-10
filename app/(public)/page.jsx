@@ -5,14 +5,14 @@ import OurSpecs from "@/components/OurSpec";
 import LatestProducts from "@/components/LatestProducts";
 import prisma from "@/lib/prisma";
 
-export const revalidate = 300; // Revalidate every 5 minutes for better performance
+export const revalidate = 0; // Disable cache for instant updates
 
 export default async function Home() {
     
     // Fetch products on server with optimized query
     const rawProducts = await prisma.product.findMany({
         take: 20, // Fetch enough for both sections
-        where: { inStock: true }, // Only fetch in-stock products
+        where: {}, // Show all products (or add custom filters later)
         orderBy: { createdAt: 'desc' },
         select: {
             id: true,
@@ -35,9 +35,20 @@ export default async function Home() {
     // Serialize dates for Client Components
     const products = JSON.parse(JSON.stringify(rawProducts));
 
+    // Fetch banners server-side
+    const bannerData = await prisma.banner.findMany({
+        where: { isActive: true }
+    });
+    
+    // Convert array to object map expected by Hero component
+    const banners = {};
+    bannerData.forEach(b => {
+        banners[b.location] = b;
+    });
+
     return (
         <div>
-            <Hero />
+            <Hero initialBanners={banners} />
             <LatestProducts products={products} />
             <BestSelling products={products} />
             <OurSpecs />

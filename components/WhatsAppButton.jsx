@@ -1,7 +1,7 @@
 'use client'
 
 const WhatsAppButton = () => {
-    const phoneNumber = '+92330542007'
+    const phoneNumber = '+923330596333'
     const message = 'Hello! I am interested in your products.'
     
     const handleClick = () => {

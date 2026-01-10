@@ -12,14 +12,14 @@ const DEFAULT_SETTINGS = {
     siteTitleColor2: '#dc2626'
 }
 
-export function useSiteSettings() {
-    const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+export function useSiteSettings(initialData) {
+    const [settings, setSettings] = useState(initialData || DEFAULT_SETTINGS)
     const [loading, setLoading] = useState(false)
 
     useEffect(() => {
         const fetchSettings = async () => {
             try {
-                const res = await fetch('/api/settings')
+                const res = await fetch(`/api/settings?t=${Date.now()}`, { cache: 'no-store' })
                 const data = await res.json()
                 if (data.settings) {
                     setSettings({
